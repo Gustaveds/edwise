@@ -12,12 +12,13 @@ import LinkifiedText from './LinkifiedText';
 interface ChatAssistantProps {
     course: Course;
     videoId?: number;
+    contentId?: number;
     externalMessages?: ChatMessage[];
     onMessagesChange?: (messages: ChatMessage[]) => void;
     onQuizSaved?: () => void;
 }
 
-const ChatAssistant: React.FC<ChatAssistantProps> = ({ course, videoId, externalMessages, onMessagesChange, onQuizSaved }) => {
+const ChatAssistant: React.FC<ChatAssistantProps> = ({ course, videoId, contentId, externalMessages, onMessagesChange, onQuizSaved }) => {
     const { recordInteraction } = useAnalytics();
     const [messages, setMessages] = useState<ChatMessage[]>(externalMessages || []);
     const [input, setInput] = useState('');
@@ -61,7 +62,7 @@ const ChatAssistant: React.FC<ChatAssistantProps> = ({ course, videoId, external
             const lowerInput = input.toLowerCase();
             if (input.startsWith('/quiz') || lowerInput.includes('gere quiz') || lowerInput.includes('gerar quiz') || lowerInput.includes('criar quiz')) {
                 const topic = input.replace(/\/quiz|gere quiz|gerar quiz|criar quiz/gi, '').trim() || 'General';
-                const quizData = await generateQuiz(Number(course.id), videoId, topic);
+                const quizData = await generateQuiz(Number(course.id), videoId, topic, 4, undefined, contentId);
                 setQuizQuestions(quizData.questions);
                 setMessages((prev) => [...prev, {
                     id: (Date.now() + 1).toString(),
@@ -72,7 +73,7 @@ const ChatAssistant: React.FC<ChatAssistantProps> = ({ course, videoId, external
                 }]);
             } else if (input.startsWith('/flashcards') || lowerInput.includes('gere flashcard') || lowerInput.includes('gerar flashcard') || lowerInput.includes('criar flashcard')) {
                 const topic = input.replace(/\/flashcards|gere flashcards?|gerar flashcards?|criar flashcards?/gi, '').trim() || 'General';
-                const cards = await generateFlashcards(Number(course.id), videoId, topic);
+                const cards = await generateFlashcards(Number(course.id), videoId, topic, contentId);
                 setStudyAid({ type: 'flashcards', content: cards });
                 setMessages((prev) => [...prev, {
                     id: (Date.now() + 1).toString(),

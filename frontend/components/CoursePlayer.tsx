@@ -143,15 +143,16 @@ const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onBack, initialCont
     useEffect(() => {
         if (activeTab === 'quizzes') loadQuizzes();
         if (activeTab === 'flashcards') loadFlashcardSets();
-    }, [activeTab, course.id]);
+    }, [activeTab, course.id, activeContent?.id]);
 
+    // Quizzes e flashcards são listados por aula: só os gerados na aula aberta.
     const loadQuizzes = async () => {
-        const quizzes = await fetchGeneratedQuizzes(course.id);
+        const quizzes = await fetchGeneratedQuizzes(course.id, activeContent?.id);
         setGeneratedQuizzes(quizzes);
     };
 
     const loadFlashcardSets = async () => {
-        const sets = await fetchSavedFlashcardSets(course.id);
+        const sets = await fetchSavedFlashcardSets(course.id, activeContent?.id);
         setSavedFlashcardSets(sets);
     };
 
@@ -519,7 +520,6 @@ const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onBack, initialCont
                     <div className="border-t border-ink-200 flex border-b border-ink-200 px-2 overflow-x-auto ds-scroll">
                         {tab('info',       'Informações', Info)}
                         {activeContent?.video_id && tab('transcript', 'Transcrição', FileText)}
-                        {tab('comments',   'Comentários', MessageSquare)}
                         {tab('notes',      'Anotações',   Edit3)}
                         {tab('flashcards', 'Flashcards',  Brain)}
                         {tab('quizzes',    'Quizzes',     ListChecks)}
@@ -555,13 +555,6 @@ const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onBack, initialCont
                                     <p>Transcrição ainda não disponível para esta aula.</p>
                                 </div>
                             )
-                        )}
-
-                        {activeTab === 'comments' && (
-                            <div className="text-center text-ink-500 py-10">
-                                <MessageSquare className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                                <p>Nenhum comentário ainda.</p>
-                            </div>
                         )}
 
                         {activeTab === 'notes' && (

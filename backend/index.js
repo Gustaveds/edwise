@@ -681,14 +681,17 @@ app.post('/api/flashcards', authenticateToken, async (req, res) => {
 // seconds/minutes/days apart — starting a new set whenever the gap since
 // the previous card exceeds 30 seconds.
 app.get('/api/flashcards', authenticateToken, async (req, res) => {
-    const { course_id } = req.query;
+    const { course_id, content_id } = req.query;
     try {
+        // content_id é opcional: no player filtra pela aula aberta; sem ele
+        // (página de itens salvos) lista o curso inteiro, como antes.
         const result = await db.query(
             `WITH ordered AS (
                 SELECT *,
                     created_at - LAG(created_at) OVER (ORDER BY created_at) AS gap
                 FROM saved_flashcards
                 WHERE user_id = $1 AND course_id = $2
+                  AND ($3::int IS NULL OR content_id = $3::int)
              ),
              grouped AS (
                 SELECT *,
@@ -704,7 +707,7 @@ app.get('/api/flashcards', authenticateToken, async (req, res) => {
              FROM grouped
              GROUP BY set_group
              ORDER BY MIN(created_at) DESC`,
-            [req.user.id, course_id]
+            [req.user.id, course_id, content_id || null]
         );
         const sets = result.rows.map(row => ({
             id: row.id,
@@ -727,20 +730,24 @@ app.delete('/api/flashcards/:id', authenticateToken, async (req, res) => {
     const flashcardId = req.params.id;
     try {
         const cardRow = await db.query(
-            'SELECT course_id FROM saved_flashcards WHERE id = $1 AND user_id = $2',
+            'SELECT course_id, content_id FROM saved_flashcards WHERE id = $1 AND user_id = $2',
             [flashcardId, req.user.id]
         );
         if (cardRow.rows.length === 0) {
             return res.status(404).json({ error: 'Flashcard not found' });
         }
         const courseId = cardRow.rows[0].course_id;
+        const contentId = cardRow.rows[0].content_id;
 
+        // Agrupa só entre os cards da mesma aula do card alvo, para não
+        // apagar junto um conjunto de outra aula gerado em seguida.
         const result = await db.query(
             `WITH ordered AS (
                 SELECT id, created_at,
                     created_at - LAG(created_at) OVER (ORDER BY created_at) AS gap
                 FROM saved_flashcards
                 WHERE user_id = $1 AND course_id = $2
+                  AND content_id IS NOT DISTINCT FROM $4::int
              ),
              grouped AS (
                 SELECT id,
@@ -754,7 +761,7 @@ app.delete('/api/flashcards/:id', authenticateToken, async (req, res) => {
              DELETE FROM saved_flashcards
              WHERE id IN (SELECT id FROM grouped WHERE set_group = (SELECT set_group FROM target))
              RETURNING id`,
-            [req.user.id, courseId, flashcardId]
+            [req.user.id, courseId, flashcardId, contentId]
         );
 
         res.json({ success: true, message: 'Flashcard set deleted successfully', deletedCount: result.rowCount });
@@ -783,11 +790,15 @@ app.post('/api/generated-quizzes', authenticateToken, async (req, res) => {
 
 // Get generated quizzes for a course
 app.get('/api/generated-quizzes', authenticateToken, async (req, res) => {
-    const { course_id } = req.query;
+    const { course_id, content_id } = req.query;
     try {
+        // content_id opcional: com ele, lista só os quizzes da aula aberta.
         const result = await db.query(
-            'SELECT * FROM generated_quizzes WHERE user_id = $1 AND course_id = $2 ORDER BY created_at DESC',
-            [req.user.id, course_id]
+            `SELECT * FROM generated_quizzes
+             WHERE user_id = $1 AND course_id = $2
+               AND ($3::int IS NULL OR content_id = $3::int)
+             ORDER BY created_at DESC`,
+            [req.user.id, course_id, content_id || null]
         );
         res.json(result.rows);
     } catch (err) {
@@ -1469,7 +1480,7 @@ app.post('/api/ai/answer-question', authenticateToken, async (req, res) => {
 
 // POST - Generate quiz based on course material with RAG
 app.post('/api/ai/generate-quiz', authenticateToken, async (req, res) => {
-    const { courseId, videoId, topic, numberOfQuestions, failedQuestions } = req.body;
+    const { courseId, videoId, contentId, topic, numberOfQuestions, failedQuestions } = req.body;
 
     if (!courseId || !topic) {
         return res.status(400).json({ error: 'courseId and topic are required' });
@@ -1487,8 +1498,8 @@ app.post('/api/ai/generate-quiz', authenticateToken, async (req, res) => {
 
         // Auto-save the quiz
         const saveResult = await db.query(
-            'INSERT INTO generated_quizzes (user_id, course_id, title, questions) VALUES ($1, $2, $3, $4) RETURNING *',
-            [req.user.id, courseId, `Quiz: ${topic}`, JSON.stringify(questions)]
+            'INSERT INTO generated_quizzes (user_id, course_id, content_id, title, questions) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+            [req.user.id, courseId, contentId || null, `Quiz: ${topic}`, JSON.stringify(questions)]
         );
 
         const savedQuiz = saveResult.rows[0];
@@ -1506,7 +1517,7 @@ app.post('/api/ai/generate-quiz', authenticateToken, async (req, res) => {
 
 // POST - Generate flashcards for a topic with RAG
 app.post('/api/ai/generate-flashcards', authenticateToken, async (req, res) => {
-    const { courseId, videoId, topic } = req.body;
+    const { courseId, videoId, contentId, topic } = req.body;
 
     if (!courseId || !topic) {
         return res.status(400).json({ error: 'courseId and topic are required' });
@@ -1520,8 +1531,8 @@ app.post('/api/ai/generate-flashcards', authenticateToken, async (req, res) => {
         const savedFlashcards = [];
         for (const card of flashcards) {
             const result = await db.query(
-                'INSERT INTO saved_flashcards (user_id, course_id, question, answer, source) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-                [req.user.id, courseId, card.question, card.answer, `Generated: ${topic}`]
+                'INSERT INTO saved_flashcards (user_id, course_id, content_id, question, answer, source) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+                [req.user.id, courseId, contentId || null, card.question, card.answer, `Generated: ${topic}`]
             );
             savedFlashcards.push(result.rows[0]);
         }

@@ -7,9 +7,10 @@ export interface FlashcardSet {
     created_at: string;
 }
 
-export const fetchSavedFlashcardSets = async (courseId: string | number): Promise<FlashcardSet[]> => {
+export const fetchSavedFlashcardSets = async (courseId: string | number, contentId?: string | number): Promise<FlashcardSet[]> => {
     try {
-        const response = await fetch(`${config.API_URL}/api/flashcards?course_id=${courseId}`, {
+        const contentFilter = contentId ? `&content_id=${contentId}` : '';
+        const response = await fetch(`${config.API_URL}/api/flashcards?course_id=${courseId}${contentFilter}`, {
             headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
         });
 

@@ -84,6 +84,7 @@ const ChatModal: React.FC<ChatModalProps> = ({ isOpen, onClose, course, activeCo
                         <ChatAssistant
                             course={course}
                             videoId={videoId}
+                            contentId={activeContent?.id}
                             externalMessages={messages.length > 0 ? messages : undefined}
                             onMessagesChange={setMessages}
                             onQuizSaved={onQuizSaved}

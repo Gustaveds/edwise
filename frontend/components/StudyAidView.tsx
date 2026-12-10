@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { StudyAid, Flashcard, Summary } from '../types';
-import { RefreshCw, ChevronLeft, ChevronRight, ListChecks, Save } from 'lucide-react';
-import config from '../config';
+import { RefreshCw, ChevronLeft, ChevronRight, ListChecks, Check } from 'lucide-react';
 import Modal from './ui/Modal';
-import { useToast } from './ui/Toast';
 
 const FlashcardViewer: React.FC<{ flashcards: Flashcard[] }> = ({ flashcards }) => {
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -86,32 +84,9 @@ interface StudyAidViewProps {
     courseId: string;
 }
 
-const StudyAidView: React.FC<StudyAidViewProps> = ({ aid, onClose, courseId }) => {
-    const toast = useToast();
-
-    const handleSave = async () => {
-        if (aid.type !== 'flashcards') return;
-        try {
-            const response = await fetch(`${config.API_URL}/api/flashcards`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`,
-                },
-                body: JSON.stringify({
-                    course_id: courseId,
-                    title: 'Flashcards gerados por IA',
-                    cards: aid.content,
-                }),
-            });
-            if (!response.ok) throw new Error('Failed to save flashcards');
-            toast.success('Flashcards salvos com sucesso!');
-        } catch (error) {
-            console.error('Error saving flashcards:', error);
-            toast.error('Erro ao salvar flashcards');
-        }
-    };
-
+// Os flashcards já são salvos automaticamente pelo backend ao serem gerados
+// (/api/ai/generate-flashcards), por isso não há botão de salvar aqui.
+const StudyAidView: React.FC<StudyAidViewProps> = ({ aid, onClose }) => {
     return (
         <Modal
             isOpen
@@ -121,10 +96,10 @@ const StudyAidView: React.FC<StudyAidViewProps> = ({ aid, onClose, courseId }) =
             footer={
                 aid.type === 'flashcards' ? (
                     <>
+                        <span className="text-sm text-ink-500 inline-flex items-center gap-1.5 mr-auto">
+                            <Check className="w-4 h-4 text-emerald-600" /> Flashcards salvos automaticamente
+                        </span>
                         <button onClick={onClose} className="btn-secondary">Fechar</button>
-                        <button onClick={handleSave} className="btn-primary">
-                            <Save className="w-4 h-4" /> Salvar flashcards
-                        </button>
                     </>
                 ) : (
                     <button onClick={onClose} className="btn-secondary">Fechar</button>

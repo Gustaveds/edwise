@@ -28,9 +28,10 @@ export const saveQuiz = async (courseId: string, title: string, questions: QuizQ
     }
 };
 
-export const fetchGeneratedQuizzes = async (courseId: string): Promise<any[]> => {
+export const fetchGeneratedQuizzes = async (courseId: string, contentId?: string | number): Promise<any[]> => {
     try {
-        const response = await fetch(`${config.API_URL}/api/generated-quizzes?course_id=${courseId}`, {
+        const contentFilter = contentId ? `&content_id=${contentId}` : '';
+        const response = await fetch(`${config.API_URL}/api/generated-quizzes?course_id=${courseId}${contentFilter}`, {
             headers: {
                 'Authorization': `Bearer ${localStorage.getItem('token')}`,
             },

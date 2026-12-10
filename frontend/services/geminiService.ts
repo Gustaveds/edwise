@@ -43,12 +43,14 @@ export const generateQuiz = async (
     videoId: number | undefined,
     topic: string,
     numberOfQuestions: number = 4,
-    failedQuestions?: QuizQuestion[]
+    failedQuestions?: QuizQuestion[],
+    contentId?: number
 ): Promise<{ id: number; questions: QuizQuestion[]; saved: boolean }> => {
     try {
         const response = await api.post('/api/ai/generate-quiz', {
             courseId,
             videoId,
+            contentId,
             topic,
             numberOfQuestions,
             failedQuestions
@@ -80,11 +82,12 @@ export const answerQuestion = async (question: string, courseId: number, videoId
 /**
  * Generate flashcards for a specific topic using RAG
  */
-export const generateFlashcards = async (courseId: number, videoId: number | undefined, topic: string): Promise<Flashcard[]> => {
+export const generateFlashcards = async (courseId: number, videoId: number | undefined, topic: string, contentId?: number): Promise<Flashcard[]> => {
     try {
         const response = await api.post('/api/ai/generate-flashcards', {
             courseId,
             videoId,
+            contentId,
             topic
         });
         return response.data.flashcards;
