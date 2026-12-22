@@ -1,0 +1,172 @@
+erDiagram
+    USUARIO {
+        INT id PK
+        TEXT name
+        TEXT email
+        TEXT role
+    }
+    CURSO {
+        INT id PK
+        INT professor_id FK
+        TEXT title
+        TEXT organization_type
+    }
+    MODULO {
+        INT id PK
+        INT course_id FK
+        INT parent_id FK
+        TEXT title
+        INT order_index
+    }
+    CONTEUDO {
+        INT id PK
+        INT module_id FK
+        TEXT title
+        TEXT type
+        BOOLEAN is_published
+    }
+    VIDEO {
+        INT id PK
+        INT content_id FK
+        TEXT filename
+        TEXT s3_key
+        TEXT status
+    }
+    SEGMENTO_VIDEO {
+        INT id PK
+        INT video_id FK
+        DOUBLE start_time
+        DOUBLE end_time
+        VECTOR embedding
+    }
+    DOCUMENTO_VETORIAL {
+        INT id PK
+        TEXT content
+        JSONB metadata
+        VECTOR embedding
+    }
+    MATRICULA {
+        INT id PK
+        INT student_id FK
+        INT course_id FK
+        TIMESTAMP enrolled_at
+    }
+    PROGRESSO {
+        INT id PK
+        INT student_id FK
+        INT content_id FK
+        TEXT status
+        INT last_position_seconds
+    }
+    COMENTARIO {
+        INT id PK
+        INT user_id FK
+        INT content_id FK
+        TEXT text
+    }
+    QUIZ {
+        INT id PK
+        INT content_id FK
+        TEXT title
+        INT passing_score
+    }
+    QUESTAO_QUIZ {
+        INT id PK
+        INT quiz_id FK
+        TEXT question_text
+        JSONB options
+    }
+    TENTATIVA_QUIZ {
+        INT id PK
+        INT quiz_id FK
+        INT student_id FK
+        INT score
+        BOOLEAN passed
+    }
+    TAREFA {
+        INT id PK
+        INT content_id FK
+        INT max_score
+        TIMESTAMP due_date
+    }
+    ENTREGA {
+        INT id PK
+        INT assignment_id FK
+        INT student_id FK
+        INT grade
+        TEXT status
+    }
+    HISTORICO_CHAT {
+        INT id PK
+        INT user_id FK
+        INT course_id FK
+        INT video_id FK
+        TEXT message
+        TEXT response
+    }
+    ANOTACAO {
+        INT id PK
+        INT user_id FK
+        INT course_id FK
+        INT video_id FK
+        NUMERIC timestamp
+        TEXT content
+    }
+    QUIZ_GERADO {
+        INT id PK
+        INT user_id FK
+        INT course_id FK
+        INT content_id FK
+        VARCHAR title
+        JSONB questions
+    }
+    FLASHCARD_SALVO {
+        INT id PK
+        INT user_id FK
+        INT course_id FK
+        INT content_id FK
+        TEXT question
+        TEXT answer
+    }
+    LOG_IA {
+        INT id PK
+        INT user_id FK
+        INT course_id FK
+        TEXT message
+        TEXT response
+    }
+
+    USUARIO ||--o{ CURSO : "leciona (1:N)"
+    USUARIO ||--o{ MATRICULA : "realiza (1:N)"
+    CURSO ||--o{ MATRICULA : "recebe (1:N)"
+    CURSO ||--o{ MODULO : "organiza (1:N)"
+    MODULO ||--o{ MODULO : "contem (1:N)"
+    MODULO ||--o{ CONTEUDO : "agrupa (1:N)"
+    CONTEUDO ||--o{ VIDEO : "materializa (1:N)"
+    VIDEO ||--o{ SEGMENTO_VIDEO : "segmenta (1:N)"
+    VIDEO ||..o{ DOCUMENTO_VETORIAL : "indexa (1:N)"
+    USUARIO ||--o{ PROGRESSO : "avanca (1:N)"
+    CONTEUDO ||--o{ PROGRESSO : "marca (1:N)"
+    USUARIO ||--o{ COMENTARIO : "escreve (1:N)"
+    CONTEUDO ||--o{ COMENTARIO : "acumula (1:N)"
+    CONTEUDO ||--o{ QUIZ : "define (1:N)"
+    QUIZ ||--o{ QUESTAO_QUIZ : "possui (1:N)"
+    QUIZ ||--o{ TENTATIVA_QUIZ : "registra (1:N)"
+    USUARIO ||--o{ TENTATIVA_QUIZ : "responde (1:N)"
+    CONTEUDO ||--o{ TAREFA : "propoe (1:N)"
+    TAREFA ||--o{ ENTREGA : "recebe (1:N)"
+    USUARIO ||--o{ ENTREGA : "submete (1:N)"
+    USUARIO ||--o{ HISTORICO_CHAT : "conversa (1:N)"
+    CURSO ||--o{ HISTORICO_CHAT : "contextualiza (1:N)"
+    VIDEO |o--o{ HISTORICO_CHAT : "referencia (1:N)"
+    USUARIO ||--o{ ANOTACAO : "anota (1:N)"
+    CURSO ||--o{ ANOTACAO : "situa (1:N)"
+    VIDEO |o--o{ ANOTACAO : "ancora (1:N)"
+    USUARIO ||--o{ QUIZ_GERADO : "gera (1:N)"
+    CURSO ||--o{ QUIZ_GERADO : "baseia (1:N)"
+    CONTEUDO ||--o{ QUIZ_GERADO : "vincula (1:N)"
+    USUARIO ||--o{ FLASHCARD_SALVO : "salva (1:N)"
+    CURSO ||--o{ FLASHCARD_SALVO : "fundamenta (1:N)"
+    CONTEUDO ||--o{ FLASHCARD_SALVO : "vincula (1:N)"
+    USUARIO ||--o{ LOG_IA : "origina (1:N)"
+    CURSO ||--o{ LOG_IA : "audita (1:N)"

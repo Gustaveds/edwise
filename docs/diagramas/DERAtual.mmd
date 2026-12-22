@@ -1,0 +1,218 @@
+erDiagram
+    users {
+        int id PK
+        text name
+        text email UK
+        text password_hash
+        text role "CHECK: admin, professor, student"
+        timestamp created_at "default now()"
+    }
+    courses {
+        int id PK
+        text title
+        text description
+        int professor_id FK "users.id - sem ON DELETE"
+        text organization_type "default custom"
+        timestamp created_at
+    }
+    modules {
+        int id PK
+        int course_id FK "courses.id - CASCADE"
+        text title
+        int parent_id FK "modules.id - auto-relacao"
+        int order_index "default 0"
+        text type "default folder"
+        timestamp created_at
+    }
+    contents {
+        int id PK
+        int module_id FK "modules.id - CASCADE"
+        text title
+        text type "CHECK: pdf, video, text, link, word, quiz, file"
+        jsonb data "default vazio"
+        int order_index "default 0"
+        text description
+        jsonb settings "default vazio"
+        boolean is_published "default false"
+        timestamp release_at
+        int release_after_days
+        timestamp created_at
+    }
+    videos {
+        int id PK
+        int content_id FK "contents.id - CASCADE"
+        text filename
+        text s3_key
+        text status "default uploading"
+        text transcription
+        text summary
+        jsonb metadata "guarda as FAQs"
+        timestamp created_at
+        timestamp updated_at
+    }
+    video_segments {
+        int id PK
+        int video_id FK "videos.id - CASCADE"
+        double start_time
+        double end_time
+        text text
+        vector embedding "1536 dimensoes"
+        timestamp created_at
+    }
+    documents {
+        int id PK
+        text content
+        jsonb metadata "guarda video_id, content_id, course_id"
+        vector embedding "1536 dimensoes"
+    }
+    enrollments {
+        int id PK
+        int student_id FK "users.id - CASCADE"
+        int course_id FK "courses.id - CASCADE"
+        timestamp enrolled_at
+    }
+    progress {
+        int id PK
+        int student_id FK "users.id - CASCADE"
+        int content_id FK "contents.id - CASCADE"
+        text status "default completed"
+        timestamp last_accessed_at
+        int last_position_seconds "default 0 - retomada do video"
+    }
+    comments {
+        int id PK
+        int user_id FK "users.id - CASCADE"
+        int content_id FK "contents.id - CASCADE"
+        text text
+        timestamp created_at
+    }
+    quizzes {
+        int id PK
+        int content_id FK "contents.id - CASCADE"
+        text title
+        int passing_score "default 70"
+        timestamp created_at
+    }
+    quiz_questions {
+        int id PK
+        int quiz_id FK "quizzes.id - CASCADE"
+        text question_text
+        text question_type "default multiple_choice"
+        jsonb options
+        int order_index "default 0"
+    }
+    quiz_attempts {
+        int id PK
+        int quiz_id FK "quizzes.id - CASCADE"
+        int student_id FK "users.id - CASCADE"
+        int score
+        boolean passed
+        jsonb answers
+        timestamp attempted_at
+    }
+    assignments {
+        int id PK
+        int content_id FK "contents.id - CASCADE"
+        int max_score "default 100"
+        timestamp due_date
+        text instructions
+    }
+    submissions {
+        int id PK
+        int assignment_id FK "assignments.id - CASCADE"
+        int student_id FK "users.id - CASCADE"
+        text file_url
+        text text_content
+        int grade
+        text feedback
+        text status "default pending"
+        timestamp submitted_at
+    }
+    chat_history {
+        int id PK
+        int user_id FK "users.id - CASCADE"
+        int course_id FK "courses.id - CASCADE"
+        int video_id FK "videos.id - SET NULL"
+        text message
+        text response
+        timestamp created_at
+    }
+    notes {
+        int id PK
+        int user_id FK "users.id - CASCADE"
+        int course_id FK "courses.id - CASCADE"
+        int video_id FK "videos.id - CASCADE"
+        text content
+        numeric timestamp "10,2 - ponto do video"
+        timestamp created_at
+        timestamp updated_at
+    }
+    generated_quizzes {
+        int id PK
+        int user_id FK "users.id - CASCADE"
+        int course_id FK "courses.id - CASCADE"
+        int content_id FK "contents.id - CASCADE (aula)"
+        varchar title "255"
+        jsonb questions
+        timestamp created_at
+    }
+    saved_flashcards {
+        int id PK
+        int user_id FK "users.id - CASCADE"
+        int course_id FK "courses.id - CASCADE"
+        int content_id FK "contents.id - CASCADE (aula)"
+        text question
+        text answer
+        varchar source "255"
+        timestamp created_at
+    }
+    ai_logs {
+        int id PK
+        int user_id FK "users.id - CASCADE"
+        int course_id FK "courses.id - CASCADE"
+        text message
+        text response
+        jsonb metadata
+        timestamp created_at
+    }
+    migrations {
+        int id PK
+        text name UK
+        timestamp executed_at
+    }
+
+    users ||--o{ courses : leciona
+    users ||--o{ enrollments : matricula
+    courses ||--o{ enrollments : recebe
+    courses ||--o{ modules : organiza
+    modules ||--o{ modules : contem
+    modules ||--o{ contents : agrupa
+    contents ||--o{ videos : materializa
+    videos ||--o{ video_segments : segmenta
+    contents ||--o{ quizzes : define
+    quizzes ||--o{ quiz_questions : possui
+    quizzes ||--o{ quiz_attempts : registra
+    users ||--o{ quiz_attempts : responde
+    contents ||--o{ assignments : propoe
+    assignments ||--o{ submissions : recebe
+    users ||--o{ submissions : entrega
+    users ||--o{ progress : avanca
+    contents ||--o{ progress : marca
+    users ||--o{ comments : escreve
+    contents ||--o{ comments : acumula
+    users ||--o{ chat_history : conversa
+    courses ||--o{ chat_history : contextualiza
+    videos |o--o{ chat_history : referencia
+    users ||--o{ notes : anota
+    courses ||--o{ notes : situa
+    videos |o--o{ notes : ancora
+    users ||--o{ generated_quizzes : gera
+    courses ||--o{ generated_quizzes : baseia
+    contents ||--o{ generated_quizzes : vincula
+    users ||--o{ saved_flashcards : salva
+    courses ||--o{ saved_flashcards : fundamenta
+    contents ||--o{ saved_flashcards : vincula
+    users ||--o{ ai_logs : origina
+    courses ||--o{ ai_logs : audita
+    videos ||..o{ documents : indexa
+    courses ||..o{ documents : filtra
